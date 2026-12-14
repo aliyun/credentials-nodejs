@@ -3,12 +3,14 @@ export default class Credentials {
   readonly accessKeySecret: string;
   readonly securityToken: string;
   readonly providerName: string;
+  readonly credentialPath?: string;
 
   constructor(builder : CredentialsBuilder) {
     this.accessKeyId = builder.accessKeyId;
     this.accessKeySecret = builder.accessKeySecret;
     this.securityToken = builder.securityToken;
     this.providerName = builder.providerName;
+    this.credentialPath = builder.credentialPath;
   }
 
   static builder() : CredentialsBuilder {
@@ -21,6 +23,7 @@ export class CredentialsBuilder {
   accessKeySecret: string;
   securityToken: string;
   providerName: string;
+  credentialPath?: string;
 
   public withAccessKeyId(value: string) {
     this.accessKeyId = value;
@@ -39,6 +42,16 @@ export class CredentialsBuilder {
 
   public withProviderName(value: string) {
     this.providerName = value;
+    return this;
+  }
+
+  /**
+   * Record the ordered source/action/type sequence observed while acquiring
+   * these credentials (e.g. "e,a,r,t"). It travels with the same snapshot that
+   * signs a request; empty for providers that cannot report it.
+   */
+  public withCredentialPath(value: string) {
+    this.credentialPath = value;
     return this;
   }
 

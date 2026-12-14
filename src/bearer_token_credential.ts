@@ -1,6 +1,7 @@
 import DefaultCredential from './default_credential';
 import ICredential from './icredential';
 import Config from './config';
+import { CREDENTIAL_PATH_SOURCE_PARAMS as CREDENTIAL_PATH_SOURCE_PARAMETER, CREDENTIAL_PATH_TYPE_BEARER } from './providers/credential_path';
 
 export default class BearerTokenCredential extends DefaultCredential implements ICredential {
 
@@ -13,5 +14,11 @@ export default class BearerTokenCredential extends DefaultCredential implements 
     });
     super(conf);
     this.bearerToken = bearerToken;
+  }
+
+  async getCredential() {
+    const credential = await super.getCredential();
+    credential.credentialPath = CREDENTIAL_PATH_SOURCE_PARAMETER + ',' + CREDENTIAL_PATH_TYPE_BEARER;
+    return credential;
   }
 }

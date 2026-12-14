@@ -78,6 +78,7 @@ class InnerCredentialsClient implements ICredential {
       bearerToken: undefined,
       type: this.getType(),
       providerName: credentials.providerName,
+      credentialPath: credentials.credentialPath,
     });
   }
 }

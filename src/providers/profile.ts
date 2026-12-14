@@ -4,6 +4,7 @@ import os from 'os';
 import Credentials from '../credentials';
 import CredentialsProvider from '../credentials_provider';
 import { loadIni } from '../util/utils';
+import { CREDENTIAL_PATH_SOURCE_SDK, credentialPathFromProfile } from './credential_path';
 
 import StaticAKCredentialsProvider from './static_ak';
 import ECSRAMRoleCredentialsProvider from './ecs_ram_role';
@@ -37,6 +38,7 @@ export default class ProfileCredentialsProvider implements CredentialsProvider {
       .withAccessKeySecret(credentials.accessKeySecret)
       .withSecurityToken(credentials.securityToken)
       .withProviderName(`${this.getProviderName()}/${this.innerProvider.getProviderName()}`)
+      .withCredentialPath(credentialPathFromProfile(credentials.credentialPath, CREDENTIAL_PATH_SOURCE_SDK, credentials.securityToken))
       .build();
   }
 

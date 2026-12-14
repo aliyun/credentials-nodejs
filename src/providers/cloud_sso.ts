@@ -94,6 +94,10 @@ export default class CloudSSOCredentialsProvider extends SessionCredentialProvid
     return 'cloud_sso';
   }
 
+  getCredentialPath(): string {
+    return 'p,l,t';
+  }
+
   async getCredentialsInternal(): Promise<Session> {
     const session = this.loadSession ? await this.loadSession() : {
       signInUrl: this.signInUrl, accessToken: this.accessToken,

@@ -136,6 +136,7 @@ export default class ExternalCredentialsProvider implements CredentialsProvider 
       .withAccessKeySecret(this.session.access_key_secret)
       .withSecurityToken(this.session.sts_token)
       .withProviderName(this.getProviderName())
+      .withCredentialPath(this.session.sts_token ? 'x,t' : 'x,a')
       .build();
   }
 }

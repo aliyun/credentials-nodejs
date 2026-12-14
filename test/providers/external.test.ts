@@ -32,6 +32,7 @@ describe('ExternalCredentialsProvider', function () {
       assert.strictEqual(creds.accessKeyId, 'ak');
       assert.strictEqual(creds.accessKeySecret, 'sk');
       assert.strictEqual(creds.securityToken, undefined);
+      assert.strictEqual(creds.credentialPath, 'x,a');
       assert.strictEqual(creds.providerName, 'external');
     });
 
@@ -48,6 +49,8 @@ describe('ExternalCredentialsProvider', function () {
       assert.strictEqual(creds.accessKeyId, 'ak');
       assert.strictEqual(creds.accessKeySecret, 'sk');
       assert.strictEqual(creds.securityToken, 'token');
+      assert.strictEqual(creds.credentialPath, 'x,t');
+      assert.strictEqual((await p.getCredentials()).credentialPath, 'x,t');
       assert.strictEqual(callbackArgs[2], 'token');
       assert.ok(callbackArgs[3] > 0);
     });

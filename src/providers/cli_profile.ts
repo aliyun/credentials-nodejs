@@ -13,6 +13,7 @@ import ECSRAMRoleCredentialsProvider from './ecs_ram_role';
 import CloudSSOCredentialsProvider from './cloud_sso';
 import OAuthCredentialsProvider from './oauth';
 import ExternalCredentialsProvider from './external';
+import { CREDENTIAL_PATH_SOURCE_CLI, credentialPathFromProfile } from './credential_path';
 
 const readFileAsync = promisify(readFile);
 const writeFileAsync = promisify(writeFile);
@@ -221,10 +222,16 @@ export default class CLIProfileCredentialsProvider implements CredentialsProvide
         .withSecurityToken(p.sts_token)
         .build();
     case 'RamRoleArn': {
-      const previousProvider = StaticAKCredentialsProvider.builder()
-        .withAccessKeyId(p.access_key_id)
-        .withAccessKeySecret(p.access_key_secret)
-        .build();
+      const previousProvider = p.sts_token
+        ? StaticSTSCredentialsProvider.builder()
+          .withAccessKeyId(p.access_key_id)
+          .withAccessKeySecret(p.access_key_secret)
+          .withSecurityToken(p.sts_token)
+          .build()
+        : StaticAKCredentialsProvider.builder()
+          .withAccessKeyId(p.access_key_id)
+          .withAccessKeySecret(p.access_key_secret)
+          .build();
 
       return RAMRoleARNCredentialsProvider.builder()
         .withCredentialsProvider(previousProvider)
@@ -337,6 +344,7 @@ export default class CLIProfileCredentialsProvider implements CredentialsProvide
       .withAccessKeySecret(credentials.accessKeySecret)
       .withSecurityToken(credentials.securityToken)
       .withProviderName(`${this.getProviderName()}/${this.innerProvider.getProviderName()}`)
+      .withCredentialPath(credentialPathFromProfile(credentials.credentialPath, CREDENTIAL_PATH_SOURCE_CLI, credentials.securityToken))
       .build();
   }
 

@@ -4,6 +4,7 @@ import * as utils from './util/utils';
 import { request } from './util/http';
 import ICredential from './icredential';
 import Config from './config';
+import CredentialModel from './credential_model';
 
 const SECURITY_CRED_URL = 'http://100.100.100.200/latest/meta-data/ram/security-credentials/';
 
@@ -31,6 +32,12 @@ export default class RsaKeyPairCredential extends SessionCredential implements I
     super(conf);
     this.privateKey = utils.parseFile(privateKeyFile);
     this.publicKeyId = publicKeyId;
+  }
+
+  async getCredential(): Promise<CredentialModel> {
+    const credential = await super.getCredential();
+    credential.credentialPath = 'k,q,a';
+    return credential;
   }
 
   async updateCredential() {

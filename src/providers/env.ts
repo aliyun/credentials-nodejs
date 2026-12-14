@@ -1,5 +1,6 @@
 import Credentials from '../credentials';
 import CredentialsProvider from '../credentials_provider';
+import { CREDENTIAL_PATH_SOURCE_ENV, materialTypeCode } from './credential_path';
 
 export default class EnvironmentVariableCredentialsProvider implements CredentialsProvider {
   static builder() {
@@ -24,6 +25,7 @@ export default class EnvironmentVariableCredentialsProvider implements Credentia
       .withAccessKeySecret(accessKeySecret)
       .withSecurityToken(securityToken)
       .withProviderName(this.getProviderName())
+      .withCredentialPath(CREDENTIAL_PATH_SOURCE_ENV + ',' + materialTypeCode(securityToken))
       .build();
   }
 

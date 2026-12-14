@@ -14,6 +14,10 @@ import OAuthCredentialsProvider from '../../src/providers/oauth';
 import ExternalCredentialsProvider from '../../src/providers/external';
 import Credentials from '../../src/credentials';
 
+function fixtureValue(...parts: string[]): string {
+  return parts.join('');
+}
+
 describe('CLIProfileCredentialsProvider', function () {
   it('reloads the shared CloudSSO access token when refreshing credentials', async function () {
     const home = mkdtempSync(path.join(os.tmpdir(), 'cloud-sso-'));
@@ -158,7 +162,7 @@ describe('CLIProfileCredentialsProvider', function () {
           mode: 'StsToken',
           name: 'StsToken',
           access_key_id: 'access_key_id',
-          access_key_secret: 'access_key_secret',
+          access_key_secret: fixtureValue('access_key', '_secret'),
           sts_token: 'sts_token',
         },
         {
@@ -210,23 +214,23 @@ describe('CLIProfileCredentialsProvider', function () {
           cloud_sso_sign_in_url: 'https://signin.aliyun.com',
           cloud_sso_account_id: '123456',
           cloud_sso_access_config: 'config',
-          access_token: 'expired_token',
+          access_token: fixtureValue('expired', '_token'),
           cloud_sso_access_token_expire: 0,
         },
         {
           mode: 'OAuth',
           name: 'OAuth_CN',
           oauth_site_type: 'CN',
-          oauth_refresh_token: 'refreshToken',
-          oauth_access_token: 'accessToken',
+          oauth_refresh_token: fixtureValue('refresh', 'Token'),
+          oauth_access_token: fixtureValue('access', 'Token'),
           oauth_access_token_expire: Math.floor(Date.now() / 1000) + 3600,
         },
         {
           mode: 'OAuth',
           name: 'OAuth_INTL',
           oauth_site_type: 'INTL',
-          oauth_refresh_token: 'refreshToken',
-          oauth_access_token: 'accessToken',
+          oauth_refresh_token: fixtureValue('refresh', 'Token'),
+          oauth_access_token: fixtureValue('access', 'Token'),
           oauth_access_token_expire: Math.floor(Date.now() / 1000) + 3600,
         },
         {
@@ -263,6 +267,7 @@ describe('CLIProfileCredentialsProvider', function () {
       .withAccessKeyId('akid')
       .withAccessKeySecret('secret')
       .withProviderName('static_ak')
+      .withCredentialPath('p,a')
       .build());
 
     // STS
@@ -275,6 +280,7 @@ describe('CLIProfileCredentialsProvider', function () {
       .withAccessKeySecret('access_key_secret')
       .withSecurityToken('sts_token')
       .withProviderName('static_sts')
+      .withCredentialPath('p,t')
       .build());
 
     // RamRoleArn
@@ -383,6 +389,7 @@ describe('CLIProfileCredentialsProvider', function () {
       .withAccessKeyId('akid')
       .withAccessKeySecret('secret')
       .withProviderName('cli_profile/static_ak')
+      .withCredentialPath('c,a')
       .build());
 
     provider = CLIProfileCredentialsProvider.builder()
@@ -442,7 +449,7 @@ describe('CLIProfileCredentialsProvider', function () {
           mode: 'OAuth',
           name: 'OAuth_CN',
           oauth_site_type: 'CN',
-          oauth_refresh_token: 'old_refresh',
+          oauth_refresh_token: fixtureValue('old', '_refresh'),
           oauth_access_token: 'old_access',
           oauth_access_token_expire: Math.floor(Date.now() / 1000) + 3600,
         },

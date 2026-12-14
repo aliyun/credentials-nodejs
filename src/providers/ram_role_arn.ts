@@ -7,6 +7,9 @@ import Credentials from '../credentials';
 import CredentialsProvider from '../credentials_provider'
 import { doRequest, Request } from './http';
 import { Session, SessionCredentialProvider, STALE_TIME } from './session';
+import {
+  CREDENTIAL_PATH_ACTION_ASSUME_ROLE, CREDENTIAL_PATH_TYPE_STS, appendCredentialAction,
+} from './credential_path';
 
 const log = debug('sign');
 
@@ -174,6 +177,7 @@ export default class RAMRoleARNCredentialsProvider extends SessionCredentialProv
 
   private async getCredentialsInternal(): Promise<Session> {
     const credentials = await this.credentialsProvider.getCredentials();
+    const innerCredentialPath = credentials.credentialPath || '';
     const method = 'POST';
     const builder = Request.builder().withMethod(method).withProtocol('https').withHost(this.stsEndpoint).withReadTimeout(this.readTimeout || 10000).withConnectTimeout(this.connectTimeout || 5000);
 
@@ -271,10 +275,23 @@ export default class RAMRoleARNCredentialsProvider extends SessionCredentialProv
     }
 
     const { AccessKeyId, AccessKeySecret, SecurityToken, Expiration } = data.Credentials;
-    return new Session(AccessKeyId, AccessKeySecret, SecurityToken, Expiration);
+    const session = new Session(AccessKeyId, AccessKeySecret, SecurityToken, Expiration);
+    this.bindSessionCredentialPath(
+      session,
+      appendCredentialAction(innerCredentialPath, CREDENTIAL_PATH_ACTION_ASSUME_ROLE, CREDENTIAL_PATH_TYPE_STS),
+    );
+    return session;
   }
 
   getProviderName(): string {
     return `ram_role_arn/${this.credentialsProvider.getProviderName()}`;
+  }
+
+  getCredentialPath(): string {
+    const sessionPath = this.activeSessionCredentialPath();
+    if (sessionPath !== undefined) {
+      return sessionPath;
+    }
+    return appendCredentialAction('', CREDENTIAL_PATH_ACTION_ASSUME_ROLE, CREDENTIAL_PATH_TYPE_STS);
   }
 }

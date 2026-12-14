@@ -103,6 +103,10 @@ export default class OAuthCredentialsProvider extends SessionCredentialProvider 
     return 'oauth';
   }
 
+  getCredentialPath(): string {
+    return 'p,v,t';
+  }
+
   private async tryRefreshOAuthToken(): Promise<void> {
     const url = new URL(this.signInUrl);
 
