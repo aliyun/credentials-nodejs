@@ -13,6 +13,7 @@ describe('BearerTokenCredential should get correct value', function () {
     let credentialModel = await cred.getCredential();
     expect(credentialModel.bearerToken).to.be('bearerToken');
     expect(credentialModel.type).to.be('bearer');
+    expect(credentialModel.credentialPath).to.be('p,b');
   });
 });
 

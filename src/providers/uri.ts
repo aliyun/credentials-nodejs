@@ -30,6 +30,10 @@ export default class URICredentialsProvider extends SessionCredentialProvider im
     return 'credential_uri';
   }
 
+  getCredentialPath(): string {
+    return 'h,t';
+  }
+
   private async getCredentialsUri(): Promise<Session> {
     const builder = Request.builder()
       .withMethod('GET')

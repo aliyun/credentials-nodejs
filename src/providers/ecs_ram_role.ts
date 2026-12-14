@@ -194,6 +194,10 @@ export default class ECSRAMRoleCredentialsProvider extends SessionCredentialProv
   getProviderName(): string {
     return 'ecs_ram_role';
   }
+
+  getCredentialPath(): string {
+    return 'i,f,t';
+  }
 }
 
 class ECSRAMRoleCredentialsProviderBuilder {

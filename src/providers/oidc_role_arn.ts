@@ -12,6 +12,7 @@ const readFileAsync = promisify(readFile);
 class OIDCRoleArnCredentialsProviderBuilder {
   oidcProviderArn: any;
   oidcTokenFilePath: any;
+  oidcToken: string;
   roleArn: any;
   roleSessionName: string;
   stsEndpoint: string;
@@ -29,6 +30,11 @@ class OIDCRoleArnCredentialsProviderBuilder {
 
   withOIDCTokenFilePath(path: string) {
     this.oidcTokenFilePath = path;
+    return this;
+  }
+
+  withOIDCToken(token: string) {
+    this.oidcToken = token;
     return this;
   }
 
@@ -78,13 +84,30 @@ class OIDCRoleArnCredentialsProviderBuilder {
   }
 
   build(): OIDCRoleArnCredentialsProvider {
+    // Resolve each provider's token separately. A reused builder must keep
+    // environment-derived material distinct from explicitly configured input.
+    const environmentToken = process.env.ALIBABA_CLOUD_OIDC_TOKEN;
+    const environmentTokenFilePath = process.env.ALIBABA_CLOUD_OIDC_TOKEN_FILE;
+    let token: string;
+    let filePath: string;
+    let sourcePath: string;
+    if (this.oidcToken) {
+      token = this.oidcToken;
+      sourcePath = 'p';
+    } else if (this.oidcTokenFilePath) {
+      filePath = this.oidcTokenFilePath;
+      sourcePath = 'p,o';
+    } else if (environmentToken) {
+      token = environmentToken;
+      sourcePath = 'e';
+    } else {
+      filePath = environmentTokenFilePath;
+      sourcePath = 'e,o';
+    }
+
     // set default values
     if (!this.oidcProviderArn) {
       this.oidcProviderArn = process.env.ALIBABA_CLOUD_OIDC_PROVIDER_ARN;
-    }
-
-    if (!this.oidcTokenFilePath) {
-      this.oidcTokenFilePath = process.env.ALIBABA_CLOUD_OIDC_TOKEN_FILE;
     }
 
     if (!this.roleSessionName) {
@@ -107,7 +130,7 @@ class OIDCRoleArnCredentialsProviderBuilder {
       throw new Error('oidcProviderArn does not exist and env ALIBABA_CLOUD_OIDC_PROVIDER_ARN is null.');
     }
 
-    if (!this.oidcTokenFilePath) {
+    if (!token && !filePath) {
       throw new Error('oidcTokenFilePath is not exists and env ALIBABA_CLOUD_OIDC_TOKEN_FILE is null.');
     }
 
@@ -138,7 +161,7 @@ class OIDCRoleArnCredentialsProviderBuilder {
       } else { this.stsEndpoint = 'sts.aliyuncs.com' }
     }
 
-    return new OIDCRoleArnCredentialsProvider(this);
+    return new OIDCRoleArnCredentialsProvider(this, { token, filePath, sourcePath });
   }
 }
 
@@ -146,6 +169,8 @@ export default class OIDCRoleArnCredentialsProvider extends SessionCredentialPro
   private readonly roleArn: string;
   private readonly oidcProviderArn: string;
   private readonly oidcTokenFilePath: string;
+  private readonly oidcToken: string;
+  private readonly oidcTokenSourcePath: string;
   private readonly policy: string;
   private readonly durationSeconds: number;
   private readonly roleSessionName: string;
@@ -161,12 +186,18 @@ export default class OIDCRoleArnCredentialsProvider extends SessionCredentialPro
     return new OIDCRoleArnCredentialsProviderBuilder();
   }
 
-  constructor(builder: OIDCRoleArnCredentialsProviderBuilder) {
+  constructor(builder: OIDCRoleArnCredentialsProviderBuilder, tokenMaterial = {
+    token: builder.oidcToken,
+    filePath: builder.oidcTokenFilePath,
+    sourcePath: builder.oidcToken ? 'p' : 'p,o',
+  }) {
     super(STALE_TIME);
     this.refresher = this.getCredentialsInternal;
     this.roleArn = builder.roleArn;
     this.oidcProviderArn = builder.oidcProviderArn;
-    this.oidcTokenFilePath = builder.oidcTokenFilePath;
+    this.oidcTokenFilePath = tokenMaterial.filePath;
+    this.oidcToken = tokenMaterial.token;
+    this.oidcTokenSourcePath = tokenMaterial.sourcePath;
     this.policy = builder.policy;
     this.durationSeconds = builder.durationSeconds;
     this.roleSessionName = builder.roleSessionName;
@@ -181,8 +212,12 @@ export default class OIDCRoleArnCredentialsProvider extends SessionCredentialPro
     return 'oidc_role_arn';
   }
 
+  getCredentialPath(): string {
+    return this.oidcTokenSourcePath + ',w,t';
+  }
+
   async getCredentialsInternal(): Promise<Session> {
-    const oidcToken = await readFileAsync(this.oidcTokenFilePath, 'utf8');
+    const oidcToken = this.oidcToken || await readFileAsync(this.oidcTokenFilePath, 'utf8');
     const builder = Request.builder().withMethod('POST').withProtocol('https').withHost(this.stsEndpoint).withReadTimeout(this.readTimeout || 10000).withConnectTimeout(this.connectTimeout || 5000);
 
     const queries = Object.create(null);

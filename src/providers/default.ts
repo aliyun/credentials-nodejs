@@ -74,6 +74,7 @@ export default class DefaultCredentialsProvider implements CredentialsProvider {
         .withAccessKeySecret(inner.accessKeySecret)
         .withSecurityToken(inner.securityToken)
         .withProviderName(`${this.getProviderName()}/${this.lastUsedProvider.getProviderName()}`)
+        .withCredentialPath(inner.credentialPath)
         .build();
     }
 
@@ -93,6 +94,7 @@ export default class DefaultCredentialsProvider implements CredentialsProvider {
           .withAccessKeySecret(inner.accessKeySecret)
           .withSecurityToken(inner.securityToken)
           .withProviderName(`${this.getProviderName()}/${this.lastUsedProvider.getProviderName()}`)
+          .withCredentialPath(inner.credentialPath)
           .build();
       }
     }

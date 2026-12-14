@@ -70,6 +70,7 @@ describe('DefaultCredentialsProvider', function () {
       .withAccessKeyId('akid')
       .withAccessKeySecret('aksecret')
       .withProviderName('default/env')
+      .withCredentialPath('e,a')
       .build());
     // get again
     cc = await provider.getCredentials();
@@ -77,6 +78,7 @@ describe('DefaultCredentialsProvider', function () {
       .withAccessKeyId('akid')
       .withAccessKeySecret('aksecret')
       .withProviderName('default/env')
+      .withCredentialPath('e,a')
       .build());
     delete process.env.ALIBABA_CLOUD_ACCESS_KEY_ID;
     delete process.env.ALIBABA_CLOUD_ACCESS_KEY_SECRET;

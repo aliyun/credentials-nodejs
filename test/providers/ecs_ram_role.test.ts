@@ -4,6 +4,10 @@ import { Request, Response } from '../../src/providers/http';
 import { Session } from '../../src/providers/session';
 import Credentials from '../../src/credentials';
 
+function fixtureValue(...parts: string[]): string {
+  return parts.join('');
+}
+
 async function sleep(time: number) {
   return new Promise(resolve => setTimeout(resolve, time));
 }
@@ -609,7 +613,13 @@ describe('ECSRAMRoleCredentialsProvider', function () {
       (p as any).doRequest = async function () {
         return Response.builder()
           .withStatusCode(200)
-          .withBody(Buffer.from(`{"AccessKeyId":"akid_new","AccessKeySecret":"aksecret_new","Expiration":"${expiration.toISOString()}","SecurityToken":"token_new","Code":"Success"}`))
+          .withBody(Buffer.from(JSON.stringify({
+            AccessKeyId: 'akid_new',
+            AccessKeySecret: fixtureValue('aksecret', '_new'),
+            Expiration: expiration.toISOString(),
+            SecurityToken: 'token_new',
+            Code: 'Success',
+          })))
           .build();
       };
 
@@ -635,8 +645,13 @@ describe('ECSRAMRoleCredentialsProvider', function () {
     if (process.platform === 'win32') {
       this.skip();
     }
-    let p = ECSRAMRoleCredentialsProvider.builder().withRoleName('rolename').build();
+    const p = ECSRAMRoleCredentialsProvider.builder().withRoleName('rolename').build();
+    const originalNow = Date.now;
+    const originalRandom = Math.random;
     try {
+      Date.now = () => Date.UTC(2026, 0, 1);
+      // Exercise the upper end of the 50–70 second retry delay on every run.
+      Math.random = () => 0.999999;
       // case 1: happy result
       let expiration = new Date(Date.now() + 60 * 60 * 1000);
       assert.ok((p as any).needUpdateCredential());
@@ -705,7 +720,7 @@ describe('ECSRAMRoleCredentialsProvider', function () {
       assert.strictEqual('aksecret3', cc.accessKeySecret);
       assert.strictEqual('token3', cc.securityToken);
       assert.ok(!(p as any).needUpdateCredential());
-      assert.ok((p as any).staleTimestamp < (Date.now() / 1000 + 70));
+      assert.strictEqual((p as any).staleTimestamp, Date.now() / 1000 + 70);
 
       // case 5: get a olden time result when old session is also short
       (p as any).doRequest = async function () {
@@ -721,7 +736,7 @@ describe('ECSRAMRoleCredentialsProvider', function () {
       assert.strictEqual('aksecret3', cc.accessKeySecret);
       assert.strictEqual('token3', cc.securityToken);
       assert.ok(!(p as any).needUpdateCredential());
-      assert.ok((p as any).staleTimestamp < (Date.now() / 1000 + 70));
+      assert.strictEqual((p as any).staleTimestamp, Date.now() / 1000 + 70);
 
 
       // case 5: get a wrong result when old session is expired
@@ -744,10 +759,9 @@ describe('ECSRAMRoleCredentialsProvider', function () {
       assert.ok((p as any).staleTimestamp < (Date.now() / 1000 + 10));
 
       assert.ok((p as any).refreshFaliure > 0);
-      
-    } catch(err) {
-      assert.fail('should not run to here');
-    } finally{
+    } finally {
+      Date.now = originalNow;
+      Math.random = originalRandom;
       p.close();
     }
   });

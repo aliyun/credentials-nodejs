@@ -161,6 +161,7 @@ describe('ProfileCredentialsProvider', function () {
       .withAccessKeyId('foo')
       .withAccessKeySecret('bar')
       .withProviderName('static_ak')
+      .withCredentialPath('p,a')
       .build());
 
     // ecs_ram_role without rolename
@@ -259,6 +260,7 @@ describe('ProfileCredentialsProvider', function () {
       .withAccessKeyId('foo')
       .withAccessKeySecret('bar')
       .withProviderName('profile/static_ak')
+      .withCredentialPath('s,a')
       .build())
 
     // get credentials again
@@ -267,6 +269,7 @@ describe('ProfileCredentialsProvider', function () {
       .withAccessKeyId('foo')
       .withAccessKeySecret('bar')
       .withProviderName('profile/static_ak')
+      .withCredentialPath('s,a')
       .build());
 
     delete process.env.ALIBABA_CLOUD_CREDENTIALS_FILE;

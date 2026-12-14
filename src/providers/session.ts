@@ -21,6 +21,8 @@ export class Session {
 
 export declare type SessionRefresher = () => Promise<Session>;
 
+const sessionCredentialPaths = new WeakMap<Session, string>();
+
 export class SessionCredentialProvider implements CredentialsProvider {
   private expirationTimestamp: number;
   private session: Session;
@@ -41,14 +43,42 @@ export class SessionCredentialProvider implements CredentialsProvider {
   }
 
   async getCredentials(): Promise<Credentials> {
-    this.session = await this.getSession();
+    const session = await this.getSession();
+    this.session = session;
 
     return Credentials.builder()
-          .withAccessKeyId(this.session.accessKeyId)
-          .withAccessKeySecret(this.session.accessKeySecret)
-          .withSecurityToken(this.session.securityToken)
+          .withAccessKeyId(session.accessKeyId)
+          .withAccessKeySecret(session.accessKeySecret)
+          .withSecurityToken(session.securityToken)
           .withProviderName(this.getProviderName())
+          .withCredentialPath(this.resolveCredentialPath(session))
           .build();
+  }
+
+  protected bindSessionCredentialPath(session: Session, credentialPath: string): void {
+    sessionCredentialPaths.set(session, credentialPath);
+  }
+
+  protected sessionCredentialPath(session: Session): string | undefined {
+    return sessionCredentialPaths.get(session);
+  }
+
+  protected activeSessionCredentialPath(): string | undefined {
+    return this.session ? this.sessionCredentialPath(this.session) : undefined;
+  }
+
+  private resolveCredentialPath(session: Session): string {
+    const sessionPath = this.sessionCredentialPath(session);
+    return sessionPath === undefined ? this.getCredentialPath() : sessionPath;
+  }
+
+  /**
+   * Report the ordered credential path observed for the session. Subclasses
+   * that can describe their acquisition override this; an empty string leaves
+   * the SDK on its provider-name fallback.
+   */
+  getCredentialPath(): string {
+    return '';
   }
 
   refreshTimestamp() {

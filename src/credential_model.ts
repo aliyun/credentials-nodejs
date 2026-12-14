@@ -7,6 +7,7 @@ export default class CredentialModel extends $tea.Model {
   bearerToken?: string;
   type?: string;
   providerName?: string;
+  credentialPath?: string;
   static names(): { [key: string]: string } {
     return {
       accessKeyId: 'accessKeyId',
@@ -15,6 +16,7 @@ export default class CredentialModel extends $tea.Model {
       bearerToken: 'bearerToken',
       type: 'type',
       providerName: 'providerName',
+      credentialPath: 'credentialPath',
     };
   }
 
@@ -26,6 +28,7 @@ export default class CredentialModel extends $tea.Model {
       bearerToken: 'string',
       type: 'string',
       providerName: 'string',
+      credentialPath: 'string',
     };
   }
 
