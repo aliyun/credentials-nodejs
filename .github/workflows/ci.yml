@@ -7,7 +7,7 @@ on:
     branches: [ master ]
 
 permissions:
-  id-token: write
+  contents: read
 
 jobs:
   build:
@@ -49,37 +49,13 @@ jobs:
     - name: Unit Test
       run: npm run ci
 
+    - name: Test STS role chaining with fixtures
+      run: npm run integration -- --grep "RAM Role ARN"
+
     - name: Upload Coverage Report
       uses: codecov/codecov-action@v4
       with:
         token: ${{ secrets.CODECOV_TOKEN }} # required
-
-    - name: Setup OIDC
-      run: npm install @actions/core@1.6.0 @actions/http-client
-
-    - name: Get Id Token
-      uses: actions/github-script@v7
-      id: idtoken
-      with:
-        script: |
-          const coreDemo = require('@actions/core');
-          const idToken = await coreDemo.getIDToken('sts.aliyuncs.com');
-          const fsx = require('fs/promises');
-          await fsx.writeFile('/tmp/oidc_token', idToken);
-
-    - name: Integration Test
-      run: npm run integration
-      if: env.SUB_ACCESS_KEY_ID != ''
-      env:
-        # for RAM role ARN
-        ROLE_ARN: ${{ secrets.ROLE_ARN }}
-        SUB_ACCESS_KEY_ID: ${{ secrets.SUB_ACCESS_KEY_ID }}
-        SUB_ACCESS_KEY_SECRET: ${{ secrets.SUB_ACCESS_KEY_SECRET }}
-        ROLE_ARN_TO_ASSUME: ${{ secrets.ROLE_ARN_TO_ASSUME }}
-        # for OIDC
-        ALIBABA_CLOUD_OIDC_PROVIDER_ARN: ${{ secrets.ALIBABA_CLOUD_OIDC_PROVIDER_ARN }}
-        ALIBABA_CLOUD_OIDC_TOKEN_FILE: "/tmp/oidc_token"
-        ALIBABA_CLOUD_ROLE_ARN: ${{ secrets.OIDC_ROLE_ARN }}
 
   build-win:
     runs-on: windows-2025
@@ -126,3 +102,45 @@ jobs:
       uses: codecov/codecov-action@v4
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+
+  oidc:
+    name: OIDC integration
+    if: github.repository == 'aliyun/credentials-nodejs' && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ALIBABA_CLOUD_OIDC_PROVIDER_ARN: ${{ vars.SDK_CI_OIDC_PROVIDER_ARN }}
+      ALIBABA_CLOUD_ROLE_ARN: ${{ vars.SDK_CI_ROLE_ARN }}
+      ALIBABA_CLOUD_ROLE_SESSION_NAME: sdk-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts
+      - name: Check role configuration
+        run: |
+          test -n "$ALIBABA_CLOUD_OIDC_PROVIDER_ARN"
+          test -n "$ALIBABA_CLOUD_ROLE_ARN"
+      - name: Request a GitHub ID token
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+            const token = await core.getIDToken('sts.aliyuncs.com');
+            const file = path.join(process.env.RUNNER_TEMP, 'sdk-oidc-token');
+            await fs.writeFile(file, token, { mode: 0o600, flag: 'wx' });
+      - name: Test the SDK OIDC provider
+        env:
+          ALIBABA_CLOUD_OIDC_TOKEN_FILE: ${{ runner.temp }}/sdk-oidc-token
+          SDK_OIDC_INTEGRATION: '1'
+        run: npm run integration -- --timeout 30000
+      - name: Remove temporary token
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sdk-oidc-token"
